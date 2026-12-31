@@ -1,10 +1,10 @@
-// Add or edit your apps here. Keep downloadUrl empty until you have an official download link.
+// The Rize Studios - App Catalogue
 window.STUDIO_APPS = [
   {
-    name: "Your First App",
-    category: "App / Game",
-    description: "Add your app description here. Replace this sample card with your real app details.",
-    icon: "✦",
+    name: "FixTile",
+    category: "Puzzle Game",
+    description: "Challenge your mind with FixTile, an engaging tile puzzle game. Arrange the tiles, solve puzzles and enjoy the experience!",
+    icon: "🧩",
     status: "COMING SOON",
     downloadUrl: ""
   }
