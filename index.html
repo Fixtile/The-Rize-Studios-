@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#100b20">
+  <meta name="description" content="The Rize Studios — independent apps, games and digital experiences.">
+  <title>The Rize Studios | Apps & Digital Experiences</title>
+  <link rel="icon" href="assets/logo.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="site-header">
+    <a class="brand" href="#home" aria-label="The Rize Studios home">
+      <img src="assets/logo.svg" alt="" width="42" height="42">
+      <span>THE RIZE <b>STUDIOS</b></span>
+    </a>
+    <button class="menu-toggle" id="menuToggle" aria-label="Toggle navigation" aria-expanded="false">☰</button>
+    <nav id="mainNav">
+      <a href="#home">Home</a><a href="#apps">Our Apps</a><a href="#about">About</a><a href="#contact">Contact</a>
+    </nav>
+    <a class="nav-cta" href="#apps">Explore Apps <span>↗</span></a>
+  </header>
+
+  <main>
+    <section class="hero" id="home">
+      <div class="hero-glow"></div>
+      <div class="hero-copy">
+        <p class="eyebrow"><span></span> INDEPENDENT DIGITAL STUDIO</p>
+        <h1>Ideas that rise.<br><em>Experiences that stay.</em></h1>
+        <p class="hero-text">Discover thoughtfully crafted apps and games from The Rize Studios. Explore, download and enjoy.</p>
+        <div class="hero-actions"><a class="button primary" href="#apps">Explore our apps <span>↗</span></a><a class="button secondary" href="#about">Meet the studio</a></div>
+        <div class="hero-note"><span class="live-dot"></span> Discover our growing collection</div>
+      </div>
+      <div class="hero-art" aria-label="Abstract purple and gold studio artwork">
+        <div class="orbit orbit-one"></div><div class="orbit orbit-two"></div>
+        <div class="monogram">R<span>✦</span></div>
+        <div class="art-label">CREATIVE<br>TECHNOLOGY</div>
+        <div class="art-chip">THE RIZE STUDIOS · EST. 2026</div>
+      </div>
+    </section>
+
+    <section class="section apps-section" id="apps">
+      <div class="section-heading">
+        <div><p class="eyebrow">OUR COLLECTION</p><h2>Explore our <em>apps.</em></h2></div>
+        <p>Useful tools, playful experiences and original ideas — made to be explored.</p>
+      </div>
+      <div class="filter-row"><span id="appCount">0 apps</span><span class="free-tag">FREE TO DOWNLOAD · FREE TO USE</span></div>
+      <div class="app-grid" id="appGrid" aria-live="polite"></div>
+    </section>
+
+    <section class="feature-band">
+      <div class="feature-mark">✦</div>
+      <div><p class="eyebrow">MADE WITH PURPOSE</p><h2>Small ideas can make<br><em>a big difference.</em></h2></div>
+      <p>We believe great digital experiences should feel simple, thoughtful and accessible. Every project begins with an idea and grows through creativity.</p>
+    </section>
+
+    <section class="section about-section" id="about">
+      <p class="eyebrow">BEHIND THE WORK</p><h2>Welcome to <em>The Rize Studios.</em></h2>
+      <p class="about-copy">The Rize Studios is an independent creative technology studio building apps, games and digital experiences. This website is the home for our projects, updates and official downloads.</p>
+      <div class="values"><div><b>01</b><strong>Creative thinking</strong><span>Fresh ideas, made real.</span></div><div><b>02</b><strong>User first</strong><span>Clear and enjoyable experiences.</span></div><div><b>03</b><strong>Keep improving</strong><span>Learning with every release.</span></div></div>
+    </section>
+
+    <section class="contact-section" id="contact">
+      <div><p class="eyebrow">LET'S CONNECT</p><h2>Have a question<br>or an <em>idea?</em></h2><p>For support, collaboration or app ownership enquiries, send us a message.</p></div>
+      <div class="contact-card"><span class="contact-icon">✉</span><h3>Get in touch</h3><p>Tell us what you have in mind. We'll get back to you.</p><a class="button primary" href="mailto:contact@therizestudios.example?subject=The%20Rize%20Studios%20Enquiry">Email The Rize Studios ↗</a><small>Replace the example email address in <code>app.js</code> with your real contact email.</small></div>
+    </section>
+  </main>
+
+  <footer><a class="brand footer-brand" href="#home"><img src="assets/logo.svg" alt="" width="34" height="34"><span>THE RIZE <b>STUDIOS</b></span></a><span>© <span id="year"></span> The Rize Studios. All rights reserved.</span><div><a href="#contact">Contact</a><a href="privacy.html">Privacy</a><a href="terms.html">Terms</a></div></footer>
+  <script src="apps.js"></script><script src="app.js"></script>
+</body>
+</html>
