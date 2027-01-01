@@ -283,11 +283,34 @@ logoutButton.addEventListener("click", async () => {
   window.location.replace("admin.html");
 });
 
+let adminSessionCheck = null;
+
+function startSessionMonitoring() {
+  if (adminSessionCheck) {
+    clearInterval(adminSessionCheck);
+  }
+
+  adminSessionCheck = setInterval(async () => {
+    const isAdmin = await checkAdmin();
+
+    if (!isAdmin) {
+      clearInterval(adminSessionCheck);
+      adminSessionCheck = null;
+    }
+  }, 60000);
+}
+
+window.addEventListener("pagehide", () => {
+  if (adminSessionCheck) {
+    clearInterval(adminSessionCheck);
+  }
+});
 async function startDashboard() {
   const isAdmin = await checkAdmin();
 
   if (isAdmin) {
     document.body.style.visibility = "visible";
+    startSessionMonitoring();
     await loadApps();
   }
 }
