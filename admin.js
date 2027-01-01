@@ -40,10 +40,15 @@ form.addEventListener("submit", async (event) => {
       .eq("user_id", user.id)
       .maybeSingle();
 
-    if (adminError || !admin) {
-      await client.auth.signOut();
-      throw new Error("You are not authorized as an admin.");
-    }
+    if (adminError) {
+  await client.auth.signOut();
+  throw new Error("Admin check error: " + adminError.message);
+}
+
+if (!admin) {
+  await client.auth.signOut();
+  throw new Error("Admin record not visible to this login.");
+}
 
     window.location.href = "admin-dashboard.html";
 
