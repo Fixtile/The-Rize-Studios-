@@ -4,88 +4,101 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Dashboard | The Rize Studios</title>
+  <title>Admin Dashboard | The Rize Studios</title>
   <link rel="stylesheet" href="admin-dashboard.css">
 </head>
 <body>
 
-  <header class="dashboard-header">
-    <div>
-      <h1>TRS Admin</h1>
-      <p>Management Dashboard</p>
+<header class="dashboard-header">
+  <div>
+    <h1>TRS Admin</h1>
+    <p>Management Dashboard</p>
+  </div>
+  <button id="logoutButton" class="secondary-btn">Logout</button>
+</header>
+
+<main class="dashboard-container">
+
+  <section class="welcome-section">
+    <h2>Welcome to Admin Panel</h2>
+    <p>Manage your applications from one place.</p>
+  </section>
+
+  <section class="dashboard-stats">
+    <div class="stat-card">
+      <h3>Total Apps</h3>
+      <p id="totalApps">0</p>
     </div>
-    <button id="logoutButton">Logout</button>
-  </header>
+    <div class="stat-card">
+      <h3>Available Apps</h3>
+      <p id="availableApps">0</p>
+    </div>
+    <div class="stat-card">
+      <h3>Coming Soon</h3>
+      <p id="comingSoonApps">0</p>
+    </div>
+  </section>
 
-  <main class="dashboard-container">
+  <section class="apps-section">
 
-    <section class="welcome-section">
-      <h2>Welcome to Admin Panel</h2>
-      <p>Manage your applications from one place.</p>
-    </section>
+    <div class="section-heading">
+      <h2>Our Apps</h2>
+      <button id="addAppButton">+ Add New App</button>
+    </div>
 
-    <section class="dashboard-stats">
-      <div class="stat-card">
-        <h3>Total Apps</h3>
-        <p id="totalApps">Loading...</p>
-      </div>
-    </section>
+    <div id="addAppForm" class="add-app-form" hidden>
+      <h2 id="appFormTitle">Add New App</h2>
 
-    <section class="apps-section">
-      <div class="section-heading">
-        <h2>Our Apps</h2>
-        <button id="addAppButton">+ Add New App</button>
-      </div>
+      <form id="newAppForm">
 
-      <div id="addAppForm" class="add-app-form" hidden>
-  <h2 id="appFormTitle">Add New App</h2>
+        <label for="appName">App Name *</label>
+        <input type="text" id="appName" required>
 
-  <form id="newAppForm">
+        <label for="appCategory">Category *</label>
+        <input type="text" id="appCategory" required>
 
-    <label>App Name</label>
-    <input type="text" id="appName" required>
+        <label for="appDescription">Description *</label>
+        <textarea id="appDescription" required></textarea>
 
-    <label>Category</label>
-    <input type="text" id="appCategory" required>
+        <label for="appIcon">App Icon (Emoji)</label>
+        <input type="text" id="appIcon" placeholder="🧩">
 
-    <label>Description</label>
-    <textarea id="appDescription" required></textarea>
+        <label for="appStatus">App Status</label>
+        <select id="appStatus">
+          <option value="COMING SOON">COMING SOON</option>
+          <option value="AVAILABLE">AVAILABLE</option>
+          <option value="IN DEVELOPMENT">IN DEVELOPMENT</option>
+        </select>
 
-    <label>App Icon (Emoji)</label>
-    <input type="text" id="appIcon" placeholder="🧩">
+        <label for="appAccess">Access Type</label>
+        <select id="appAccess">
+          <option value="FREE">FREE</option>
+          <option value="PAID">PAID</option>
+        </select>
 
-    <label>App Status</label>
-    <select id="appStatus">
-      <option value="COMING SOON">COMING SOON</option>
-      <option value="AVAILABLE">AVAILABLE</option>
-      <option value="IN DEVELOPMENT">IN DEVELOPMENT</option>
-    </select>
+        <label for="appDownload">Download URL</label>
+        <input type="url" id="appDownload" placeholder="https://...">
 
-    <label>Access Type</label>
-    <select id="appAccess">
-      <option value="FREE">FREE</option>
-      <option value="PAID">PAID</option>
-    </select>
+        <div class="form-actions">
+          <button type="submit" id="saveAppButton">Save App</button>
+          <button type="button" id="cancelAppButton" class="secondary-btn">Cancel</button>
+        </div>
 
-    <label>Download URL</label>
-    <input type="url" id="appDownload">
+        <p id="formMessage" role="status"></p>
+      </form>
+    </div>
 
-    <button type="submit" id="saveAppButton">Save App</button>
-    <button type="button" id="cancelAppButton">Cancel</button>
+    <div class="search-box">
+      <input type="search" id="appSearch" placeholder="Search apps by name or category...">
+    </div>
 
-    <p id="formMessage"></p>
-  </form>
-</div>
+    <div id="adminAppList">Loading apps...</div>
 
-<div id="adminAppList">
-  Loading apps...
-</div>
-    </section>
+  </section>
+</main>
 
-  </main>
-
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="admin-dashboard.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="admin-dashboard.js"></script>
 
 </body>
 </html>
