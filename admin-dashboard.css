@@ -1,3 +1,4 @@
+
 * {
   margin: 0;
   padding: 0;
@@ -38,6 +39,17 @@ button {
   color: #171020;
   font-weight: bold;
   cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.secondary-btn {
+  background: #302348;
+  color: #fff;
+  border: 1px solid #6a528c;
 }
 
 .dashboard-container {
@@ -94,9 +106,106 @@ button {
   margin-bottom: 22px;
 }
 
+.add-app-form {
+  background: #241a3a;
+  border: 1px solid #654b8c;
+  border-radius: 12px;
+  padding: 22px;
+  margin-bottom: 25px;
+}
+
+.add-app-form h2 {
+  color: #e6c477;
+  margin-bottom: 20px;
+}
+
+.add-app-form label {
+  display: block;
+  color: #d7c7ed;
+  margin: 15px 0 7px;
+}
+
+.add-app-form input,
+.add-app-form textarea,
+.add-app-form select,
+.search-box input {
+  width: 100%;
+  padding: 12px;
+  background: #120d20;
+  color: #fff;
+  border: 1px solid #594276;
+  border-radius: 7px;
+  font: inherit;
+}
+
+.add-app-form textarea {
+  min-height: 100px;
+  resize: vertical;
+}
+
+.add-app-form input:focus,
+.add-app-form textarea:focus,
+.add-app-form select:focus,
+.search-box input:focus {
+  outline: 2px solid #d9a441;
+  border-color: transparent;
+}
+
+.form-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 20px;
+}
+
+#formMessage {
+  margin-top: 14px;
+  line-height: 1.5;
+}
+
+.search-box {
+  margin-bottom: 22px;
+}
+
 #adminAppList {
   color: #c2a9e8;
   line-height: 1.7;
+}
+
+.admin-app-card {
+  background: #241a3a;
+  border: 1px solid #49366d;
+  border-radius: 10px;
+  padding: 18px;
+  margin-bottom: 15px;
+  overflow-wrap: anywhere;
+}
+
+.admin-app-card h3 {
+  color: #e6c477;
+  margin-bottom: 8px;
+}
+
+.admin-app-card p {
+  margin: 5px 0;
+}
+
+.admin-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 15px;
+}
+
+.delete-btn {
+  background: #7d293b;
+  color: white;
+}
+
+.empty-state {
+  padding: 20px;
+  text-align: center;
+  color: #bba9d5;
 }
 
 @media (max-width: 550px) {
@@ -106,10 +215,19 @@ button {
 
   .dashboard-container {
     width: 92%;
+    margin: 25px auto;
   }
 
   .section-heading {
     align-items: flex-start;
     flex-direction: column;
+  }
+
+  .add-app-form {
+    padding: 16px;
+  }
+
+  .form-actions button {
+    flex: 1;
   }
 }
