@@ -287,6 +287,7 @@ async function startDashboard() {
   const isAdmin = await checkAdmin();
 
   if (isAdmin) {
+    document.body.style.visibility = "visible";
     await loadApps();
   }
 }
