@@ -37,9 +37,49 @@
         <button id="addAppButton">+ Add New App</button>
       </div>
 
-      <div id="adminAppList">
-        Loading apps...
-      </div>
+      <div id="addAppForm" class="add-app-form" hidden>
+  <h2>Add New App</h2>
+
+  <form id="newAppForm">
+
+    <label>App Name</label>
+    <input type="text" id="appName" required>
+
+    <label>Category</label>
+    <input type="text" id="appCategory" required>
+
+    <label>Description</label>
+    <textarea id="appDescription" required></textarea>
+
+    <label>App Icon (Emoji)</label>
+    <input type="text" id="appIcon" placeholder="🧩">
+
+    <label>App Status</label>
+    <select id="appStatus">
+      <option value="COMING SOON">COMING SOON</option>
+      <option value="AVAILABLE">AVAILABLE</option>
+      <option value="IN DEVELOPMENT">IN DEVELOPMENT</option>
+    </select>
+
+    <label>Access Type</label>
+    <select id="appAccess">
+      <option value="FREE">FREE</option>
+      <option value="PAID">PAID</option>
+    </select>
+
+    <label>Download URL</label>
+    <input type="url" id="appDownload">
+
+    <button type="submit" id="saveAppButton">Save App</button>
+    <button type="button" id="cancelAppButton">Cancel</button>
+
+    <p id="formMessage"></p>
+  </form>
+</div>
+
+<div id="adminAppList">
+  Loading apps...
+</div>
     </section>
 
   </main>
