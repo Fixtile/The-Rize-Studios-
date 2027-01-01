@@ -1,0 +1,51 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard | The Rize Studios</title>
+  <link rel="stylesheet" href="admin-dashboard.css">
+</head>
+<body>
+
+  <header class="dashboard-header">
+    <div>
+      <h1>TRS Admin</h1>
+      <p>Management Dashboard</p>
+    </div>
+    <button id="logoutButton">Logout</button>
+  </header>
+
+  <main class="dashboard-container">
+
+    <section class="welcome-section">
+      <h2>Welcome to Admin Panel</h2>
+      <p>Manage your applications from one place.</p>
+    </section>
+
+    <section class="dashboard-stats">
+      <div class="stat-card">
+        <h3>Total Apps</h3>
+        <p id="totalApps">Loading...</p>
+      </div>
+    </section>
+
+    <section class="apps-section">
+      <div class="section-heading">
+        <h2>Our Apps</h2>
+        <button id="addAppButton">+ Add New App</button>
+      </div>
+
+      <div id="adminAppList">
+        Loading apps...
+      </div>
+    </section>
+
+  </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="admin-dashboard.js"></script>
+
+</body>
+</html>
