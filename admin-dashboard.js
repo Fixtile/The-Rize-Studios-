@@ -6,14 +6,21 @@ const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const appList = document.getElementById("adminAppList");
 const totalApps = document.getElementById("totalApps");
+const availableApps = document.getElementById("availableApps");
+const comingSoonApps = document.getElementById("comingSoonApps");
+
 const logoutButton = document.getElementById("logoutButton");
 const addAppButton = document.getElementById("addAppButton");
-
 const addAppForm = document.getElementById("addAppForm");
 const newAppForm = document.getElementById("newAppForm");
 const cancelAppButton = document.getElementById("cancelAppButton");
 const saveAppButton = document.getElementById("saveAppButton");
 const formMessage = document.getElementById("formMessage");
+const appFormTitle = document.getElementById("appFormTitle");
+const appSearch = document.getElementById("appSearch");
+
+let editingAppId = null;
+let allApps = [];
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -48,6 +55,63 @@ async function checkAdmin() {
   return true;
 }
 
+function showMessage(message, success = false) {
+  formMessage.textContent = message;
+  formMessage.style.color = success ? "#8ee6a0" : "#ffb6b6";
+}
+
+function resetForm() {
+  editingAppId = null;
+  newAppForm.reset();
+  appFormTitle.textContent = "Add New App";
+  saveAppButton.textContent = "Save App";
+  formMessage.textContent = "";
+  addAppForm.hidden = true;
+}
+
+function updateStats(apps) {
+  totalApps.textContent = apps.length;
+  availableApps.textContent = apps.filter(
+    app => app.status === "AVAILABLE"
+  ).length;
+  comingSoonApps.textContent = apps.filter(
+    app => app.status === "COMING SOON"
+  ).length;
+}
+
+function renderApps(apps) {
+  if (!apps.length) {
+    appList.innerHTML = '<div class="empty-state">No matching apps found.</div>';
+    return;
+  }
+
+  appList.innerHTML = apps.map(app => `
+    <article class="admin-app-card">
+      <h3>${escapeHtml(app.icon || "✦")} ${escapeHtml(app.name)}</h3>
+      <p>Category: ${escapeHtml(app.category || "APP")}</p>
+      <p>Status: ${escapeHtml(app.status || "COMING SOON")}</p>
+      <p>${escapeHtml(app.description || "")}</p>
+      <p>Access: ${escapeHtml(app.access_label || "FREE")}</p>
+      <div class="admin-actions">
+        <button type="button" data-edit-id="${escapeHtml(app.id)}">Edit</button>
+        <button type="button" class="delete-btn" data-delete-id="${escapeHtml(app.id)}">Delete</button>
+      </div>
+    </article>
+  `).join("");
+
+  appList.querySelectorAll("[data-edit-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      openEditForm(button.dataset.editId);
+    });
+  });
+
+  appList.querySelectorAll("[data-delete-id]").forEach(button => {
+    button.addEventListener("click", () => {
+      deleteApp(button.dataset.deleteId);
+    });
+  });
+}
+
 async function loadApps() {
   appList.textContent = "Loading apps...";
 
@@ -58,44 +122,90 @@ async function loadApps() {
 
   if (error) {
     appList.textContent = "Unable to load apps.";
-    totalApps.textContent = "—";
+    console.error("Load error:", error.message);
     return;
   }
 
-  totalApps.textContent = data.length;
+  allApps = data || [];
+  updateStats(allApps);
+  filterApps();
+}
 
-  if (!data.length) {
-    appList.textContent = "No apps added yet.";
+function filterApps() {
+  const query = appSearch.value.trim().toLowerCase();
+
+  const filtered = allApps.filter(app =>
+    String(app.name || "").toLowerCase().includes(query) ||
+    String(app.category || "").toLowerCase().includes(query)
+  );
+
+  renderApps(filtered);
+}
+
+function openEditForm(id) {
+  const app = allApps.find(item => String(item.id) === String(id));
+  if (!app) return;
+
+  editingAppId = app.id;
+
+  document.getElementById("appName").value = app.name || "";
+  document.getElementById("appCategory").value = app.category || "";
+  document.getElementById("appDescription").value = app.description || "";
+  document.getElementById("appIcon").value = app.icon || "";
+  document.getElementById("appStatus").value = app.status || "COMING SOON";
+  document.getElementById("appAccess").value = app.access_label || "FREE";
+  document.getElementById("appDownload").value = app.download_url || "";
+
+  appFormTitle.textContent = "Edit App";
+  saveAppButton.textContent = "Update App";
+  formMessage.textContent = "";
+
+  addAppForm.hidden = false;
+  addAppForm.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteApp(id) {
+  const app = allApps.find(item => String(item.id) === String(id));
+  if (!app) return;
+
+  const confirmed = confirm(
+    `Are you sure you want to delete "${app.name}"? This cannot be undone.`
+  );
+
+  if (!confirmed) return;
+
+  const { error } = await client
+    .from("apps")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    alert("Unable to delete app: " + error.message);
     return;
   }
 
-  appList.innerHTML = data.map(app => `
-    <article class="admin-app-card">
-      <h3>${escapeHtml(app.icon || "✦")} ${escapeHtml(app.name)}</h3>
-      <p>${escapeHtml(app.category || "APP")}</p>
-      <p>Status: ${escapeHtml(app.status || "COMING SOON")}</p>
-      <p>${escapeHtml(app.description || "")}</p>
-      <p>${escapeHtml(app.access_label || "FREE")}</p>
-    </article>
-  `).join("");
+  await loadApps();
+  alert("App deleted successfully.");
 }
 
 addAppButton.addEventListener("click", () => {
+  resetForm();
+  appFormTitle.textContent = "Add New App";
   addAppForm.hidden = false;
-  formMessage.textContent = "";
+  addAppForm.scrollIntoView({ behavior: "smooth", block: "start" });
 });
 
-cancelAppButton.addEventListener("click", () => {
-  addAppForm.hidden = true;
-  newAppForm.reset();
-  formMessage.textContent = "";
-});
+cancelAppButton.addEventListener("click", resetForm);
 
-newAppForm.addEventListener("submit", async (event) => {
+appSearch.addEventListener("input", filterApps);
+
+newAppForm.addEventListener("submit", async event => {
   event.preventDefault();
 
   saveAppButton.disabled = true;
-  saveAppButton.textContent = "Saving...";
+  saveAppButton.textContent =
+    editingAppId === null ? "Saving..." : "Updating...";
+
   formMessage.textContent = "";
 
   const app = {
@@ -121,23 +231,38 @@ newAppForm.addEventListener("submit", async (event) => {
       }
     }
 
-    const { error } = await client
-      .from("apps")
-      .insert([app]);
+    let result;
 
-    if (error) throw error;
+    if (editingAppId !== null) {
+      result = await client
+        .from("apps")
+        .update(app)
+        .eq("id", editingAppId)
+        .select("id");
 
-    formMessage.textContent = "App added successfully!";
-    formMessage.style.color = "#8ee6a0";
+    } else {
+      result = await client
+        .from("apps")
+        .insert([app])
+        .select("id");
+    }
 
-    newAppForm.reset();
-    addAppForm.hidden = true;
+    if (result.error) throw result.error;
+
+    if (!result.data || result.data.length === 0) {
+      throw new Error("No app was changed. Check admin database permissions.");
+    }
+
+    const successMessage = editingAppId === null
+      ? "App added successfully!"
+      : "App updated successfully!";
 
     await loadApps();
+    resetForm();
+    alert(successMessage);
 
   } catch (error) {
-    formMessage.textContent = error.message || "Unable to save app.";
-    formMessage.style.color = "#ffb6b6";
+    showMessage(error.message || "Unable to save app.");
   } finally {
     saveAppButton.disabled = false;
     saveAppButton.textContent = "Save App";
