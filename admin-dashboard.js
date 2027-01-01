@@ -2,15 +2,18 @@
 const SUPABASE_URL = "https://ihflmgqeliguqsucsgkr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EWL1mQ_0s1azA3CrOcGY3A_FVVdCFha";
 
-const client = supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const appList = document.getElementById("adminAppList");
 const totalApps = document.getElementById("totalApps");
 const logoutButton = document.getElementById("logoutButton");
 const addAppButton = document.getElementById("addAppButton");
+
+const addAppForm = document.getElementById("addAppForm");
+const newAppForm = document.getElementById("newAppForm");
+const cancelAppButton = document.getElementById("cancelAppButton");
+const saveAppButton = document.getElementById("saveAppButton");
+const formMessage = document.getElementById("formMessage");
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -54,7 +57,7 @@ async function loadApps() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    appList.textContent = "Unable to load apps. Please check database access.";
+    appList.textContent = "Unable to load apps.";
     totalApps.textContent = "—";
     return;
   }
@@ -72,9 +75,74 @@ async function loadApps() {
       <p>${escapeHtml(app.category || "APP")}</p>
       <p>Status: ${escapeHtml(app.status || "COMING SOON")}</p>
       <p>${escapeHtml(app.description || "")}</p>
+      <p>${escapeHtml(app.access_label || "FREE")}</p>
     </article>
   `).join("");
 }
+
+addAppButton.addEventListener("click", () => {
+  addAppForm.hidden = false;
+  formMessage.textContent = "";
+});
+
+cancelAppButton.addEventListener("click", () => {
+  addAppForm.hidden = true;
+  newAppForm.reset();
+  formMessage.textContent = "";
+});
+
+newAppForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+
+  saveAppButton.disabled = true;
+  saveAppButton.textContent = "Saving...";
+  formMessage.textContent = "";
+
+  const app = {
+    name: document.getElementById("appName").value.trim(),
+    category: document.getElementById("appCategory").value.trim(),
+    description: document.getElementById("appDescription").value.trim(),
+    icon: document.getElementById("appIcon").value.trim() || "✦",
+    status: document.getElementById("appStatus").value,
+    access_label: document.getElementById("appAccess").value,
+    download_url: document.getElementById("appDownload").value.trim() || null
+  };
+
+  try {
+    if (!app.name || !app.category || !app.description) {
+      throw new Error("Please fill all required fields.");
+    }
+
+    if (app.download_url) {
+      const url = new URL(app.download_url);
+
+      if (url.protocol !== "https:") {
+        throw new Error("Download URL must use HTTPS.");
+      }
+    }
+
+    const { error } = await client
+      .from("apps")
+      .insert([app]);
+
+    if (error) throw error;
+
+    formMessage.textContent = "App added successfully!";
+    formMessage.style.color = "#8ee6a0";
+
+    newAppForm.reset();
+    addAppForm.hidden = true;
+
+    await loadApps();
+
+  } catch (error) {
+    formMessage.textContent = error.message || "Unable to save app.";
+    formMessage.style.color = "#ffb6b6";
+  } finally {
+    saveAppButton.disabled = false;
+    saveAppButton.textContent = "Save App";
+  }
+});
 
 logoutButton.addEventListener("click", async () => {
   logoutButton.disabled = true;
@@ -88,10 +156,6 @@ logoutButton.addEventListener("click", async () => {
   }
 
   window.location.replace("admin.html");
-});
-
-addAppButton.addEventListener("click", () => {
-  alert("The Add New App form will be added in the next step.");
 });
 
 async function startDashboard() {
