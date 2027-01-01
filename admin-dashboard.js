@@ -1,4 +1,3 @@
-
 const SUPABASE_URL = "https://ihflmgqeliguqsucsgkr.supabase.co";
 const SUPABASE_KEY = "sb_publishable_EWL1mQ_0s1azA3CrOcGY3A_FVVdCFha";
 
@@ -21,6 +20,7 @@ const appSearch = document.getElementById("appSearch");
 
 let editingAppId = null;
 let allApps = [];
+let adminSessionCheck = null;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -55,6 +55,28 @@ async function checkAdmin() {
   return true;
 }
 
+async function logAdminActivity(action, appName = "", details = "") {
+  try {
+    const { data: { user }, error } = await client.auth.getUser();
+
+    if (error || !user) return;
+
+    const { error: logError } = await client
+      .from("admin_activity_logs")
+      .insert([{
+        action: action,
+        app_name: appName,
+        details: details
+      }]);
+
+    if (logError) {
+      console.error("Activity log error:", logError.message);
+    }
+  } catch (error) {
+    console.error("Activity logging failed:", error);
+  }
+}
+
 function showMessage(message, success = false) {
   formMessage.textContent = message;
   formMessage.style.color = success ? "#8ee6a0" : "#ffb6b6";
@@ -71,9 +93,11 @@ function resetForm() {
 
 function updateStats(apps) {
   totalApps.textContent = apps.length;
+
   availableApps.textContent = apps.filter(
     app => app.status === "AVAILABLE"
   ).length;
+
   comingSoonApps.textContent = apps.filter(
     app => app.status === "COMING SOON"
   ).length;
@@ -184,7 +208,9 @@ async function deleteApp(id) {
     return;
   }
 
+  await logAdminActivity("DELETE_APP", app.name, "App deleted");
   await loadApps();
+
   alert("App deleted successfully.");
 }
 
@@ -202,10 +228,10 @@ appSearch.addEventListener("input", filterApps);
 newAppForm.addEventListener("submit", async event => {
   event.preventDefault();
 
-  saveAppButton.disabled = true;
-  saveAppButton.textContent =
-    editingAppId === null ? "Saving..." : "Updating...";
+  const wasEditing = editingAppId !== null;
 
+  saveAppButton.disabled = true;
+  saveAppButton.textContent = wasEditing ? "Updating..." : "Saving...";
   formMessage.textContent = "";
 
   const app = {
@@ -233,13 +259,12 @@ newAppForm.addEventListener("submit", async event => {
 
     let result;
 
-    if (editingAppId !== null) {
+    if (wasEditing) {
       result = await client
         .from("apps")
         .update(app)
         .eq("id", editingAppId)
         .select("id");
-
     } else {
       result = await client
         .from("apps")
@@ -253,9 +278,15 @@ newAppForm.addEventListener("submit", async event => {
       throw new Error("No app was changed. Check admin database permissions.");
     }
 
-    const successMessage = editingAppId === null
-      ? "App added successfully!"
-      : "App updated successfully!";
+    await logAdminActivity(
+      wasEditing ? "EDIT_APP" : "ADD_APP",
+      app.name,
+      wasEditing ? "App updated" : "App added"
+    );
+
+    const successMessage = wasEditing
+      ? "App updated successfully!"
+      : "App added successfully!";
 
     await loadApps();
     resetForm();
@@ -272,6 +303,8 @@ newAppForm.addEventListener("submit", async event => {
 logoutButton.addEventListener("click", async () => {
   logoutButton.disabled = true;
 
+  await logAdminActivity("LOGOUT", "", "Admin logged out");
+
   const { error } = await client.auth.signOut();
 
   if (error) {
@@ -282,8 +315,6 @@ logoutButton.addEventListener("click", async () => {
 
   window.location.replace("admin.html");
 });
-
-let adminSessionCheck = null;
 
 function startSessionMonitoring() {
   if (adminSessionCheck) {
@@ -305,6 +336,7 @@ window.addEventListener("pagehide", () => {
     clearInterval(adminSessionCheck);
   }
 });
+
 async function startDashboard() {
   const isAdmin = await checkAdmin();
 
