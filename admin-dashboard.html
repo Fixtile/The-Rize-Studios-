@@ -6,11 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Admin Dashboard | The Rize Studios</title>
   <link rel="stylesheet" href="admin-dashboard.css">
-  <style>
-  body {
-    visibility: hidden;
-  }
-  </style>
+  <style>body { visibility: hidden; }</style>
 </head>
 <body>
 
@@ -26,60 +22,75 @@
 
   <section class="welcome-section">
     <h2>Welcome to Admin Panel</h2>
-    <p>Manage your applications from one place.</p>
+    <p>Manage your apps, coupons, customers and requests.</p>
   </section>
 
   <section class="dashboard-stats">
-    <div class="stat-card">
-      <h3>Total Apps</h3>
-      <p id="totalApps">0</p>
-    </div>
-    <div class="stat-card">
-      <h3>Available Apps</h3>
-      <p id="availableApps">0</p>
-    </div>
-    <div class="stat-card">
-      <h3>Coming Soon</h3>
-      <p id="comingSoonApps">0</p>
-    </div>
+    <div class="stat-card"><h3>Total Apps</h3><p id="totalApps">0</p></div>
+    <div class="stat-card"><h3>Available Apps</h3><p id="availableApps">0</p></div>
+    <div class="stat-card"><h3>Coming Soon</h3><p id="comingSoonApps">0</p></div>
+    <div class="stat-card"><h3>Custom Requests</h3><p id="customRequestCount">0</p></div>
+    <div class="stat-card"><h3>Listing Requests</h3><p id="listingRequestCount">0</p></div>
+    <div class="stat-card"><h3>Active Coupons</h3><p id="activeCouponCount">0</p></div>
   </section>
 
-  <section class="apps-section">
+  <nav class="admin-nav">
+    <button type="button" data-section="appsSection">Apps</button>
+    <button type="button" data-section="couponsSection">Coupons</button>
+    <button type="button" data-section="customSection">Customisation</button>
+    <button type="button" data-section="listingSection">App Listings</button>
+    <button type="button" data-section="paymentsSection">Payments</button>
+    <button type="button" data-section="buyersSection">Buyers</button>
+    <button type="button" data-section="ownershipSection">Ownership</button>
+    <button type="button" data-section="logsSection">Activity Logs</button>
+  </nav>
 
+  <!-- APP MANAGEMENT -->
+  <section class="management-section" id="appsSection">
     <div class="section-heading">
-      <h2>Our Apps</h2>
+      <h2>App Management</h2>
       <button id="addAppButton">+ Add New App</button>
     </div>
 
-    <div id="addAppForm" class="add-app-form" hidden>
+    <div id="addAppForm" class="admin-form" hidden>
       <h2 id="appFormTitle">Add New App</h2>
-
       <form id="newAppForm">
 
         <label for="appName">App Name *</label>
-        <input type="text" id="appName" required>
+        <input type="text" id="appName" required maxlength="100">
 
         <label for="appCategory">Category *</label>
-        <input type="text" id="appCategory" required>
+        <input type="text" id="appCategory" required maxlength="80">
 
         <label for="appDescription">Description *</label>
         <textarea id="appDescription" required></textarea>
 
-        <label for="appIcon">App Icon (Emoji)</label>
-        <input type="text" id="appIcon" placeholder="🧩">
+        <label for="appIconFile">App Icon (Upload from Gallery)</label>
+        <input type="file" id="appIconFile" accept="image/png,image/jpeg,image/webp,image/gif">
+        <input type="hidden" id="appIcon">
+        <div class="image-preview-wrap">
+          <img id="appIconPreview" alt="App icon preview" hidden>
+          <span id="appIconPlaceholder">No icon selected</span>
+        </div>
 
         <label for="appStatus">App Status</label>
         <select id="appStatus">
           <option value="COMING SOON">COMING SOON</option>
           <option value="AVAILABLE">AVAILABLE</option>
           <option value="IN DEVELOPMENT">IN DEVELOPMENT</option>
+          <option value="SOLD">SOLD</option>
         </select>
 
-        <label for="appAccess">Access Type</label>
-        <select id="appAccess">
+        <label for="appPricingType">Pricing Type</label>
+        <select id="appPricingType">
           <option value="FREE">FREE</option>
           <option value="PAID">PAID</option>
         </select>
+
+        <div id="priceField" hidden>
+          <label for="appPrice">Price (₹)</label>
+          <input type="number" id="appPrice" min="1" step="0.01" value="0">
+        </div>
 
         <label for="appDownload">Download URL</label>
         <input type="url" id="appDownload" placeholder="https://...">
@@ -88,22 +99,87 @@
           <button type="submit" id="saveAppButton">Save App</button>
           <button type="button" id="cancelAppButton" class="secondary-btn">Cancel</button>
         </div>
-
         <p id="formMessage" role="status"></p>
       </form>
     </div>
 
     <div class="search-box">
-      <input type="search" id="appSearch" placeholder="Search apps by name or category...">
+      <input type="search" id="appSearch" placeholder="Search apps...">
+    </div>
+    <div id="adminAppList">Loading apps...</div>
+  </section>
+
+  <!-- COUPONS -->
+  <section class="management-section" id="couponsSection" hidden>
+    <div class="section-heading">
+      <h2>Coupon Management</h2>
+      <button id="showCouponForm">+ Create Coupon</button>
     </div>
 
-    <div id="adminAppList">Loading apps...</div>
+    <div class="admin-form" id="couponFormWrap" hidden>
+      <form id="couponForm">
+        <label for="couponCode">Coupon Code *</label>
+        <input id="couponCode" required maxlength="40" placeholder="TRS50">
 
+        <label for="couponDiscount">Discount Percentage *</label>
+        <input id="couponDiscount" type="number" min="0.01" max="100" step="0.01" required>
+
+        <label for="couponActive">Status</label>
+        <select id="couponActive">
+          <option value="true">Active</option>
+          <option value="false">Inactive</option>
+        </select>
+
+        <div class="form-actions">
+          <button type="submit" id="saveCouponButton">Save Coupon</button>
+          <button type="button" id="cancelCouponButton" class="secondary-btn">Cancel</button>
+        </div>
+        <p id="couponMessage" role="status"></p>
+      </form>
+    </div>
+    <div id="couponList">Loading coupons...</div>
   </section>
+
+  <!-- CUSTOM REQUESTS -->
+  <section class="management-section" id="customSection" hidden>
+    <div class="section-heading"><h2>Requests for Customisation</h2></div>
+    <div id="customRequestList">Loading requests...</div>
+  </section>
+
+  <!-- LISTING REQUESTS -->
+  <section class="management-section" id="listingSection" hidden>
+    <div class="section-heading"><h2>Requests for App Listing</h2></div>
+    <div id="listingRequestList">Loading requests...</div>
+  </section>
+
+  <!-- PAYMENTS -->
+  <section class="management-section" id="paymentsSection" hidden>
+    <div class="section-heading"><h2>Payment History</h2></div>
+    <p class="notice">Payment records are displayed here. Payment verification must be performed by the secure payment backend.</p>
+    <div id="paymentList">Loading payment records...</div>
+  </section>
+
+  <!-- BUYERS -->
+  <section class="management-section" id="buyersSection" hidden>
+    <div class="section-heading"><h2>Buyer Management</h2></div>
+    <div id="buyerList">Loading buyers...</div>
+  </section>
+
+  <!-- OWNERSHIP -->
+  <section class="management-section" id="ownershipSection" hidden>
+    <div class="section-heading"><h2>App Ownership</h2></div>
+    <div id="ownershipList">Loading ownership records...</div>
+  </section>
+
+  <!-- ACTIVITY LOGS -->
+  <section class="management-section" id="logsSection" hidden>
+    <div class="section-heading"><h2>Admin Activity Logs</h2></div>
+    <div id="activityLogList">Loading activity logs...</div>
+  </section>
+
 </main>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="admin-dashboard.js"></script>
-
 </body>
 </html>
