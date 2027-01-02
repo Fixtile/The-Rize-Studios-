@@ -5,6 +5,10 @@
   box-sizing: border-box;
 }
 
+[hidden] {
+  display: none !important;
+}
+
 body {
   font-family: Arial, sans-serif;
   background: #100b20;
@@ -19,6 +23,7 @@ body {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  gap: 15px;
 }
 
 .dashboard-header h1 {
@@ -26,7 +31,8 @@ body {
   font-size: 24px;
 }
 
-.dashboard-header p {
+.dashboard-header p,
+.welcome-section p {
   color: #bba9d5;
   margin-top: 5px;
 }
@@ -42,7 +48,7 @@ button {
 }
 
 button:disabled {
-  opacity: 0.6;
+  opacity: .6;
   cursor: not-allowed;
 }
 
@@ -54,7 +60,7 @@ button:disabled {
 
 .dashboard-container {
   width: 90%;
-  max-width: 1100px;
+  max-width: 1200px;
   margin: 35px auto;
 }
 
@@ -67,19 +73,15 @@ button:disabled {
   margin-bottom: 10px;
 }
 
-.welcome-section p {
-  color: #bba9d5;
-}
-
 .dashboard-stats {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 18px;
-  margin-bottom: 35px;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 15px;
+  margin-bottom: 25px;
 }
 
 .stat-card,
-.apps-section {
+.management-section {
   background: #1b1430;
   border: 1px solid #49366d;
   border-radius: 13px;
@@ -88,14 +90,39 @@ button:disabled {
 
 .stat-card h3 {
   color: #c2a9e8;
-  font-size: 15px;
+  font-size: 14px;
 }
 
 .stat-card p {
   color: #e6c477;
-  font-size: 30px;
+  font-size: 29px;
   font-weight: bold;
   margin-top: 12px;
+}
+
+.admin-nav {
+  display: flex;
+  gap: 10px;
+  overflow-x: auto;
+  padding: 5px 0 18px;
+  margin-bottom: 5px;
+}
+
+.admin-nav button {
+  flex: 0 0 auto;
+  background: #302348;
+  color: #fff;
+  border: 1px solid #6a528c;
+}
+
+.admin-nav button.active {
+  background: linear-gradient(135deg, #d9a441, #f5d58b);
+  color: #171020;
+}
+
+.management-section {
+  margin-bottom: 22px;
+  scroll-margin-top: 15px;
 }
 
 .section-heading {
@@ -106,7 +133,12 @@ button:disabled {
   margin-bottom: 22px;
 }
 
-.add-app-form {
+.section-heading h2 {
+  color: #e6c477;
+  font-size: 21px;
+}
+
+.admin-form {
   background: #241a3a;
   border: 1px solid #654b8c;
   border-radius: 12px;
@@ -114,20 +146,20 @@ button:disabled {
   margin-bottom: 25px;
 }
 
-.add-app-form h2 {
+.admin-form h2 {
   color: #e6c477;
   margin-bottom: 20px;
 }
 
-.add-app-form label {
+.admin-form label {
   display: block;
   color: #d7c7ed;
   margin: 15px 0 7px;
 }
 
-.add-app-form input,
-.add-app-form textarea,
-.add-app-form select,
+.admin-form input,
+.admin-form textarea,
+.admin-form select,
 .search-box input {
   width: 100%;
   padding: 12px;
@@ -138,27 +170,49 @@ button:disabled {
   font: inherit;
 }
 
-.add-app-form textarea {
+.admin-form input[type="file"] {
+  padding: 10px;
+}
+
+.admin-form textarea {
   min-height: 100px;
   resize: vertical;
 }
 
-.add-app-form input:focus,
-.add-app-form textarea:focus,
-.add-app-form select:focus,
+.admin-form input:focus,
+.admin-form textarea:focus,
+.admin-form select:focus,
 .search-box input:focus {
   outline: 2px solid #d9a441;
   border-color: transparent;
 }
 
-.form-actions {
+.image-preview-wrap {
+  margin-top: 12px;
   display: flex;
+  align-items: center;
   gap: 12px;
+  color: #bba9d5;
+}
+
+#appIconPreview {
+  width: 85px;
+  height: 85px;
+  object-fit: cover;
+  border-radius: 12px;
+  border: 1px solid #6a528c;
+}
+
+.form-actions,
+.admin-actions {
+  display: flex;
+  gap: 10px;
   flex-wrap: wrap;
   margin-top: 20px;
 }
 
-#formMessage {
+#formMessage,
+#couponMessage {
   margin-top: 14px;
   line-height: 1.5;
 }
@@ -167,38 +221,45 @@ button:disabled {
   margin-bottom: 22px;
 }
 
-#adminAppList {
-  color: #c2a9e8;
-  line-height: 1.7;
-}
-
-.admin-app-card {
+.admin-app-card,
+.data-card {
   background: #241a3a;
   border: 1px solid #49366d;
   border-radius: 10px;
   padding: 18px;
-  margin-bottom: 15px;
+  margin-bottom: 14px;
   overflow-wrap: anywhere;
 }
 
-.admin-app-card h3 {
+.admin-app-card h3,
+.data-card h3 {
   color: #e6c477;
   margin-bottom: 8px;
 }
 
-.admin-app-card p {
-  margin: 5px 0;
+.admin-app-card p,
+.data-card p {
+  margin: 6px 0;
+  line-height: 1.5;
 }
 
-.admin-actions {
-  display: flex;
-  gap: 10px;
-  flex-wrap: wrap;
-  margin-top: 15px;
+.admin-app-icon {
+  width: 54px;
+  height: 54px;
+  object-fit: cover;
+  border-radius: 10px;
+  vertical-align: middle;
+  margin-right: 8px;
 }
 
-.delete-btn {
+.delete-btn,
+.reject-btn {
   background: #7d293b;
+  color: white;
+}
+
+.approve-btn {
+  background: #276b48;
   color: white;
 }
 
@@ -206,6 +267,28 @@ button:disabled {
   padding: 20px;
   text-align: center;
   color: #bba9d5;
+  background: #241a3a;
+  border-radius: 10px;
+}
+
+.notice {
+  color: #e6c477;
+  background: #302348;
+  border: 1px solid #654b8c;
+  border-radius: 8px;
+  padding: 13px;
+  line-height: 1.5;
+  margin-bottom: 18px;
+}
+
+.status-label {
+  display: inline-block;
+  background: #302348;
+  color: #e6c477;
+  border-radius: 6px;
+  padding: 4px 8px;
+  font-size: 12px;
+  margin-top: 5px;
 }
 
 @media (max-width: 550px) {
@@ -223,11 +306,17 @@ button:disabled {
     flex-direction: column;
   }
 
-  .add-app-form {
+  .admin-form,
+  .management-section {
     padding: 16px;
   }
 
-  .form-actions button {
+  .form-actions button,
+  .admin-actions button {
     flex: 1;
+  }
+
+  .stat-card {
+    padding: 16px;
   }
 }
