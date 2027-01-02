@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Send a Request | The Rize Studios</title><link rel="stylesheet" href="styles.css">
+<style>form{display:grid;gap:10px;max-width:560px}input,select,textarea{width:100%;box-sizing:border-box;padding:12px;font:inherit;border-radius:8px;border:1px solid var(--line);background:#fff;color:#111}textarea{min-height:110px}#website{position:absolute;left:-9999px}</style></head>
+<body><main class="section legal-page">
+<h1>Send a request</h1>
+<p>Customisation costs ₹4500 and app listing costs ₹500, before any coupon. Do not pay now. We will email you first.</p>
+<form id="f">
+  <label for="type">Request type</label>
+  <select id="type"><option value="CUSTOMIZATION">App customisation</option><option value="APP_LISTING">List my app</option></select>
+  <label for="email">Your email</label><input id="email" type="email" required maxlength="200">
+  <label for="name">Your name (or app name for listing)</label><input id="name" required minlength="2" maxlength="100">
+  <label for="category">Category</label><input id="category" required minlength="2" maxlength="80">
+  <label for="details">Details</label><textarea id="details" required minlength="10" maxlength="2000"></textarea>
+  <label for="features">Features (optional)</label><textarea id="features" maxlength="2000"></textarea>
+  <label for="coupon">Coupon code (optional)</label><input id="coupon" maxlength="40">
+  <input id="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <p>By sending this, you agree to our <a href="privacy.html">Privacy Policy</a>.</p>
+  <button class="button primary" id="send">Send request</button>
+  <p id="msg" role="status"></p>
+</form>
+<a class="button secondary" href="index.html">Back to home</a>
+</main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const client = supabase.createClient("https://ihflmgqeliguqsucsgkr.supabase.co", "sb_publishable_EWL1mQ_0s1azA3CrOcGY3A_FVVdCFha");
+const $ = id => document.getElementById(id);
+$("f").onsubmit = async e => {
+  e.preventDefault();
+  if ($("website").value) return;
+  $("send").disabled = true;
+  $("msg").textContent = "Sending...";
+  const { data, error } = await client.rpc("submit_request", {
+    p_type: $("type").value, p_email: $("email").value.trim(), p_name: $("name").value,
+    p_category: $("category").value, p_details: $("details").value,
+    p_features: $("features").value, p_coupon: $("coupon").value
+  });
+  $("msg").textContent = error ? error.message : `Request sent. Amount: ₹${data}. We will email you.`;
+  if (!error) $("f").reset();
+  $("send").disabled = false;
+};
+</script></body></html>
