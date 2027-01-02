@@ -135,7 +135,9 @@ $("logoutButton").addEventListener("click", async () => {
 
 async function startDashboard() {
   try {
+    console.log("DASHBOARD STARTED");
     const authorized = await checkAdmin();
+    console.log("ADMIN CHECK RESULT:", authorized);
 
     if (!authorized) return;
 
