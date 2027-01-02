@@ -3,33 +3,34 @@ const SUPABASE_KEY = "sb_publishable_EWL1mQ_0s1azA3CrOcGY3A_FVVdCFha";
 
 const client = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 
-const appList = document.getElementById("adminAppList");
-const totalApps = document.getElementById("totalApps");
-const availableApps = document.getElementById("availableApps");
-const comingSoonApps = document.getElementById("comingSoonApps");
-
-const logoutButton = document.getElementById("logoutButton");
-const addAppButton = document.getElementById("addAppButton");
-const addAppForm = document.getElementById("addAppForm");
-const newAppForm = document.getElementById("newAppForm");
-const cancelAppButton = document.getElementById("cancelAppButton");
-const saveAppButton = document.getElementById("saveAppButton");
-const formMessage = document.getElementById("formMessage");
-const appFormTitle = document.getElementById("appFormTitle");
-const appSearch = document.getElementById("appSearch");
+const $ = id => document.getElementById(id);
 
 let editingAppId = null;
 let allApps = [];
 let adminSessionCheck = null;
+let editingCouponId = null;
 
 function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#39;"
+    "&": "&amp;", "<": "&lt;", ">": "&gt;",
+    '"': "&quot;", "'": "&#39;"
   })[char]);
+}
+
+function safeImageUrl(value) {
+  try {
+    const url = new URL(value);
+    return url.protocol === "https:" ? url.href : "";
+  } catch {
+    return "";
+  }
+}
+
+function isAdminRecord() {
+  return client.from("admin_users")
+    .select("user_id")
+    .eq("user_id", client.auth.getUser().then(({data}) => data.user?.id))
+    .maybeSingle();
 }
 
 async function checkAdmin() {
@@ -57,87 +58,128 @@ async function checkAdmin() {
 
 async function logAdminActivity(action, appName = "", details = "") {
   try {
-    const { data: { user }, error } = await client.auth.getUser();
-
-    if (error || !user) return;
-
-    const { error: logError } = await client
+    const { error } = await client
       .from("admin_activity_logs")
       .insert([{
-        action: action,
+        action,
         app_name: appName,
-        details: details
+        details
       }]);
 
-    if (logError) {
-      console.error("Activity log error:", logError.message);
-    }
+    if (error) console.error("Activity log:", error.message);
   } catch (error) {
-    console.error("Activity logging failed:", error);
+    console.error(error);
   }
 }
 
-function showMessage(message, success = false) {
-  formMessage.textContent = message;
-  formMessage.style.color = success ? "#8ee6a0" : "#ffb6b6";
+function message(id, text, success = false) {
+  const element = $(id);
+  if (!element) return;
+  element.textContent = text;
+  element.style.color = success ? "#8ee6a0" : "#ffb6b6";
 }
 
-function resetForm() {
+function showSection(sectionId) {
+  document.querySelectorAll(".management-section").forEach(section => {
+    section.hidden = section.id !== sectionId;
+  });
+
+  document.querySelectorAll(".admin-nav button").forEach(button => {
+    button.classList.toggle("active", button.dataset.section === sectionId);
+  });
+
+  const loaders = {
+    appsSection: loadApps,
+    couponsSection: loadCoupons,
+    customSection: loadCustomRequests,
+    listingSection: loadListingRequests,
+    paymentsSection: loadPayments,
+    buyersSection: loadBuyers,
+    ownershipSection: loadOwnership,
+    logsSection: loadActivityLogs
+  };
+
+  if (loaders[sectionId]) loaders[sectionId]();
+}
+
+document.querySelectorAll(".admin-nav button").forEach(button => {
+  button.addEventListener("click", () => showSection(button.dataset.section));
+});
+
+// ======================================
+// APP MANAGEMENT
+// ======================================
+
+function resetAppForm() {
   editingAppId = null;
-  newAppForm.reset();
-  appFormTitle.textContent = "Add New App";
-  saveAppButton.textContent = "Save App";
-  formMessage.textContent = "";
-  addAppForm.hidden = true;
+  $("newAppForm").reset();
+  $("appIcon").value = "";
+  $("appIconPreview").src = "";
+  $("appIconPreview").hidden = true;
+  $("appIconPlaceholder").hidden = false;
+  $("appFormTitle").textContent = "Add New App";
+  $("saveAppButton").textContent = "Save App";
+  $("saveAppButton").disabled = false;
+  $("priceField").hidden = true;
+  message("formMessage", "");
+  $("addAppForm").hidden = true;
 }
 
 function updateStats(apps) {
-  totalApps.textContent = apps.length;
-
-  availableApps.textContent = apps.filter(
-    app => app.status === "AVAILABLE"
-  ).length;
-
-  comingSoonApps.textContent = apps.filter(
-    app => app.status === "COMING SOON"
-  ).length;
+  $("totalApps").textContent = apps.length;
+  $("availableApps").textContent =
+    apps.filter(app => app.status === "AVAILABLE").length;
+  $("comingSoonApps").textContent =
+    apps.filter(app => app.status === "COMING SOON").length;
 }
 
 function renderApps(apps) {
+  const list = $("adminAppList");
+
   if (!apps.length) {
-    appList.innerHTML = '<div class="empty-state">No matching apps found.</div>';
+    list.innerHTML = '<div class="empty-state">No matching apps found.</div>';
     return;
   }
 
-  appList.innerHTML = apps.map(app => `
-    <article class="admin-app-card">
-      <h3>${escapeHtml(app.icon || "✦")} ${escapeHtml(app.name)}</h3>
-      <p>Category: ${escapeHtml(app.category || "APP")}</p>
-      <p>Status: ${escapeHtml(app.status || "COMING SOON")}</p>
-      <p>${escapeHtml(app.description || "")}</p>
-      <p>Access: ${escapeHtml(app.access_label || "FREE")}</p>
-      <div class="admin-actions">
-        <button type="button" data-edit-id="${escapeHtml(app.id)}">Edit</button>
-        <button type="button" class="delete-btn" data-delete-id="${escapeHtml(app.id)}">Delete</button>
-      </div>
-    </article>
-  `).join("");
+  list.innerHTML = apps.map(app => {
+    const icon = safeImageUrl(app.icon);
+    const priceType = app.pricing_type || app.access_label || "FREE";
+    const price = Number(app.price || 0);
 
-  appList.querySelectorAll("[data-edit-id]").forEach(button => {
-    button.addEventListener("click", () => {
-      openEditForm(button.dataset.editId);
-    });
+    return `
+      <article class="admin-app-card">
+        <h3>
+          ${icon
+            ? `<img class="admin-app-icon" src="${escapeHtml(icon)}" alt="App icon">`
+            : "✦"}
+          ${escapeHtml(app.name)}
+        </h3>
+        <p>Category: ${escapeHtml(app.category || "APP")}</p>
+        <p>Status: ${escapeHtml(app.status || "COMING SOON")}</p>
+        <p>Pricing: ${escapeHtml(priceType)}
+          ${priceType === "PAID" ? " - ₹" + price.toFixed(2) : ""}
+        </p>
+        <p>${escapeHtml(app.description || "")}</p>
+        <div class="admin-actions">
+          <button type="button" data-edit-id="${escapeHtml(app.id)}">Edit</button>
+          <button type="button" class="delete-btn"
+            data-delete-id="${escapeHtml(app.id)}">Delete</button>
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  list.querySelectorAll("[data-edit-id]").forEach(button => {
+    button.addEventListener("click", () => openEditForm(button.dataset.editId));
   });
 
-  appList.querySelectorAll("[data-delete-id]").forEach(button => {
-    button.addEventListener("click", () => {
-      deleteApp(button.dataset.deleteId);
-    });
+  list.querySelectorAll("[data-delete-id]").forEach(button => {
+    button.addEventListener("click", () => deleteApp(button.dataset.deleteId));
   });
 }
 
 async function loadApps() {
-  appList.textContent = "Loading apps...";
+  $("adminAppList").textContent = "Loading apps...";
 
   const { data, error } = await client
     .from("apps")
@@ -145,8 +187,8 @@ async function loadApps() {
     .order("created_at", { ascending: false });
 
   if (error) {
-    appList.textContent = "Unable to load apps.";
-    console.error("Load error:", error.message);
+    $("adminAppList").textContent = "Unable to load apps.";
+    console.error(error);
     return;
   }
 
@@ -156,14 +198,12 @@ async function loadApps() {
 }
 
 function filterApps() {
-  const query = appSearch.value.trim().toLowerCase();
+  const query = $("appSearch").value.trim().toLowerCase();
 
-  const filtered = allApps.filter(app =>
+  renderApps(allApps.filter(app =>
     String(app.name || "").toLowerCase().includes(query) ||
     String(app.category || "").toLowerCase().includes(query)
-  );
-
-  renderApps(filtered);
+  ));
 }
 
 function openEditForm(id) {
@@ -172,36 +212,69 @@ function openEditForm(id) {
 
   editingAppId = app.id;
 
-  document.getElementById("appName").value = app.name || "";
-  document.getElementById("appCategory").value = app.category || "";
-  document.getElementById("appDescription").value = app.description || "";
-  document.getElementById("appIcon").value = app.icon || "";
-  document.getElementById("appStatus").value = app.status || "COMING SOON";
-  document.getElementById("appAccess").value = app.access_label || "FREE";
-  document.getElementById("appDownload").value = app.download_url || "";
+  $("appName").value = app.name || "";
+  $("appCategory").value = app.category || "";
+  $("appDescription").value = app.description || "";
+  $("appIcon").value = app.icon || "";
+  $("appStatus").value = app.status || "COMING SOON";
+  $("appPricingType").value =
+    app.pricing_type || app.access_label || "FREE";
+  $("appPrice").value = app.price || 0;
+  $("appDownload").value = app.download_url || "";
 
-  appFormTitle.textContent = "Edit App";
-  saveAppButton.textContent = "Update App";
-  formMessage.textContent = "";
+  $("priceField").hidden = $("appPricingType").value !== "PAID";
 
-  addAppForm.hidden = false;
-  addAppForm.scrollIntoView({ behavior: "smooth", block: "start" });
+  const image = safeImageUrl(app.icon);
+  $("appIconPreview").src = image;
+  $("appIconPreview").hidden = !image;
+  $("appIconPlaceholder").hidden = !!image;
+
+  $("appFormTitle").textContent = "Edit App";
+  $("saveAppButton").textContent = "Update App";
+  $("addAppForm").hidden = false;
+  $("addAppForm").scrollIntoView({behavior: "smooth"});
+}
+
+async function uploadAppIcon(file) {
+  if (!file) return $("appIcon").value;
+
+  const allowed = ["image/png", "image/jpeg", "image/webp", "image/gif"];
+
+  if (!allowed.includes(file.type)) {
+    throw new Error("Please select a PNG, JPG, WEBP or GIF image.");
+  }
+
+  if (file.size > 3 * 1024 * 1024) {
+    throw new Error("App icon must be 3 MB or smaller.");
+  }
+
+  const extension = file.name.split(".").pop().toLowerCase();
+  const filePath = `app-icons/${crypto.randomUUID()}.${extension}`;
+
+  const { error } = await client.storage
+    .from("app-icons")
+    .upload(filePath, file, {
+      cacheControl: "3600",
+      upsert: false,
+      contentType: file.type
+    });
+
+  if (error) throw error;
+
+  const { data } = client.storage
+    .from("app-icons")
+    .getPublicUrl(filePath);
+
+  return data.publicUrl;
 }
 
 async function deleteApp(id) {
   const app = allApps.find(item => String(item.id) === String(id));
   if (!app) return;
 
-  const confirmed = confirm(
-    `Are you sure you want to delete "${app.name}"? This cannot be undone.`
-  );
+  if (!confirm(`Delete "${app.name}"? This cannot be undone.`)) return;
 
-  if (!confirmed) return;
-
-  const { error } = await client
-    .from("apps")
-    .delete()
-    .eq("id", id);
+  const { error } = await client.from("apps").delete().eq("id", id);
 
   if (error) {
     alert("Unable to delete app: " + error.message);
@@ -210,141 +283,417 @@ async function deleteApp(id) {
 
   await logAdminActivity("DELETE_APP", app.name, "App deleted");
   await loadApps();
-
   alert("App deleted successfully.");
 }
 
-addAppButton.addEventListener("click", () => {
-  resetForm();
-  appFormTitle.textContent = "Add New App";
-  addAppForm.hidden = false;
-  addAppForm.scrollIntoView({ behavior: "smooth", block: "start" });
+$("addAppButton").addEventListener("click", () => {
+  resetAppForm();
+  $("addAppForm").hidden = false;
+  $("addAppForm").scrollIntoView({behavior: "smooth"});
 });
 
-cancelAppButton.addEventListener("click", resetForm);
+$("cancelAppButton").addEventListener("click", resetAppForm);
+$("appSearch").addEventListener("input", filterApps);
 
-appSearch.addEventListener("input", filterApps);
+$("appPricingType").addEventListener("change", () => {
+  const paid = $("appPricingType").value === "PAID";
+  $("priceField").hidden = !paid;
+  if (!paid) $("appPrice").value = "0";
+});
 
-newAppForm.addEventListener("submit", async event => {
+$("appIconFile").addEventListener("change", () => {
+  const file = $("appIconFile").files[0];
+  if (!file) return;
+
+  const preview = URL.createObjectURL(file);
+  $("appIconPreview").src = preview;
+  $("appIconPreview").hidden = false;
+  $("appIconPlaceholder").hidden = true;
+});
+
+$("newAppForm").addEventListener("submit", async event => {
   event.preventDefault();
 
+  const button = $("saveAppButton");
   const wasEditing = editingAppId !== null;
 
-  saveAppButton.disabled = true;
-  saveAppButton.textContent = wasEditing ? "Updating..." : "Saving...";
-  formMessage.textContent = "";
-
-  const app = {
-    name: document.getElementById("appName").value.trim(),
-    category: document.getElementById("appCategory").value.trim(),
-    description: document.getElementById("appDescription").value.trim(),
-    icon: document.getElementById("appIcon").value.trim() || "✦",
-    status: document.getElementById("appStatus").value,
-    access_label: document.getElementById("appAccess").value,
-    download_url: document.getElementById("appDownload").value.trim() || null
-  };
+  button.disabled = true;
+  button.textContent = "Saving...";
 
   try {
-    if (!app.name || !app.category || !app.description) {
-      throw new Error("Please fill all required fields.");
+    const pricingType = $("appPricingType").value;
+    const price = pricingType === "PAID"
+      ? Number($("appPrice").value)
+      : 0;
+
+    if (pricingType === "PAID" && (!Number.isFinite(price) || price <= 0)) {
+      throw new Error("Enter a valid price for the paid app.");
     }
 
-    if (app.download_url) {
-      const url = new URL(app.download_url);
+    const download = $("appDownload").value.trim();
 
-      if (url.protocol !== "https:") {
-        throw new Error("Download URL must use HTTPS.");
-      }
+    if (download && new URL(download).protocol !== "https:") {
+      throw new Error("Download URL must use HTTPS.");
+    }
+
+    let iconUrl = $("appIcon").value.trim();
+    const iconFile = $("appIconFile").files[0];
+
+    if (iconFile) iconUrl = await uploadAppIcon(iconFile);
+
+    const app = {
+      name: $("appName").value.trim(),
+      category: $("appCategory").value.trim(),
+      description: $("appDescription").value.trim(),
+      icon: iconUrl || "✦",
+      status: $("appStatus").value,
+      access_label: pricingType,
+      pricing_type: pricingType,
+      price,
+      download_url: download || null
+    };
+
+    if (!app.name || !app.category || !app.description) {
+      throw new Error("Please fill all required fields.");
     }
 
     let result;
 
     if (wasEditing) {
-      result = await client
-        .from("apps")
+      result = await client.from("apps")
         .update(app)
         .eq("id", editingAppId)
         .select("id");
     } else {
-      result = await client
-        .from("apps")
+      result = await client.from("apps")
         .insert([app])
         .select("id");
     }
 
     if (result.error) throw result.error;
-
-    if (!result.data || result.data.length === 0) {
-      throw new Error("No app was changed. Check admin database permissions.");
+    if (!result.data?.length) {
+      throw new Error("No app was saved. Check database permissions.");
     }
 
     await logAdminActivity(
       wasEditing ? "EDIT_APP" : "ADD_APP",
       app.name,
-      wasEditing ? "App updated" : "App added"
+      "App saved"
     );
 
-    const successMessage = wasEditing
-      ? "App updated successfully!"
-      : "App added successfully!";
-
+    resetAppForm();
     await loadApps();
-    resetForm();
-    alert(successMessage);
+    alert(wasEditing ? "App updated successfully!" : "App added successfully!");
 
   } catch (error) {
-    showMessage(error.message || "Unable to save app.");
+    message("formMessage", error.message || "Unable to save app.");
   } finally {
-    saveAppButton.disabled = false;
-    saveAppButton.textContent = "Save App";
+    button.disabled = false;
+    button.textContent = editingAppId ? "Update App" : "Save App";
   }
 });
 
-logoutButton.addEventListener("click", async () => {
-  logoutButton.disabled = true;
+// ======================================
+// COUPONS
+// ======================================
 
-  await logAdminActivity("LOGOUT", "", "Admin logged out");
+function resetCouponForm() {
+  editingCouponId = null;
+  $("couponForm").reset();
+  $("couponFormWrap").hidden = true;
+  $("saveCouponButton").textContent = "Save Coupon";
+  message("couponMessage", "");
+}
 
-  const { error } = await client.auth.signOut();
+$("showCouponForm").addEventListener("click", () => {
+  resetCouponForm();
+  $("couponFormWrap").hidden = false;
+});
+
+$("cancelCouponButton").addEventListener("click", resetCouponForm);
+
+async function loadCoupons() {
+  $("couponList").textContent = "Loading coupons...";
+
+  const { data, error } = await client
+    .from("coupons")
+    .select("*")
+    .order("created_at", {ascending: false});
 
   if (error) {
-    alert("Logout failed. Please try again.");
-    logoutButton.disabled = false;
+    $("couponList").textContent = "Unable to load coupons.";
+    console.error(error);
     return;
   }
 
-  window.location.replace("admin.html");
-});
+  const coupons = data || [];
+  $("activeCouponCount").textContent =
+    coupons.filter(item => item.is_active).length;
 
-function startSessionMonitoring() {
-  if (adminSessionCheck) {
-    clearInterval(adminSessionCheck);
+  if (!coupons.length) {
+    $("couponList").innerHTML =
+      '<div class="empty-state">No coupons created yet.</div>';
+    return;
   }
 
-  adminSessionCheck = setInterval(async () => {
-    const isAdmin = await checkAdmin();
+  $("couponList").innerHTML = coupons.map(coupon => `
+    <article class="data-card">
+      <h3>${escapeHtml(coupon.code)}</h3>
+      <p>Discount: ${escapeHtml(coupon.discount_percent)}%</p>
+      <p>Status: ${coupon.is_active ? "ACTIVE" : "INACTIVE"}</p>
+      <div class="admin-actions">
+        <button type="button" data-toggle-coupon="${coupon.id}">
+          ${coupon.is_active ? "Deactivate" : "Activate"}
+        </button>
+        <button type="button" class="delete-btn"
+          data-delete-coupon="${coupon.id}">Delete</button>
+      </div>
+    </article>
+  `).join("");
 
-    if (!isAdmin) {
-      clearInterval(adminSessionCheck);
-      adminSessionCheck = null;
+  $("couponList").querySelectorAll("[data-toggle-coupon]").forEach(button => {
+    button.addEventListener("click", () => toggleCoupon(button.dataset.toggleCoupon));
+  });
+
+  $("couponList").querySelectorAll("[data-delete-coupon]").forEach(button => {
+    button.addEventListener("click", () => deleteCoupon(button.dataset.deleteCoupon));
+  });
+}
+
+$("couponForm").addEventListener("submit", async event => {
+  event.preventDefault();
+
+  const button = $("saveCouponButton");
+  button.disabled = true;
+
+  try {
+    const code = $("couponCode").value.trim().toUpperCase();
+    const discount = Number($("couponDiscount").value);
+    const active = $("couponActive").value === "true";
+
+    if (!/^[A-Z0-9_-]{3,40}$/.test(code)) {
+      throw new Error("Use 3-40 letters, numbers, _ or - for coupon code.");
     }
-  }, 60000);
-}
 
-window.addEventListener("pagehide", () => {
-  if (adminSessionCheck) {
-    clearInterval(adminSessionCheck);
+    if (!Number.isFinite(discount) || discount <= 0 || discount > 100) {
+      throw new Error("Discount must be greater than 0 and at most 100%.");
+    }
+
+    const { error } = await client.from("coupons").insert([{
+      code,
+      discount_percent: discount,
+      is_active: active
+    }]);
+
+    if (error) throw error;
+
+    await logAdminActivity("CREATE_COUPON", code, `${discount}% discount`);
+    resetCouponForm();
+    await loadCoupons();
+    alert("Coupon created successfully!");
+
+  } catch (error) {
+    message("couponMessage", error.message);
+  } finally {
+    button.disabled = false;
   }
 });
 
-async function startDashboard() {
-  const isAdmin = await checkAdmin();
+async function toggleCoupon(id) {
+  const { data, error } = await client
+    .from("coupons").select("*").eq("id", id).single();
 
-  if (isAdmin) {
-    document.body.style.visibility = "visible";
-    startSessionMonitoring();
-    await loadApps();
-  }
+  if (error || !data) return alert("Unable to load coupon.");
+
+  const { error: updateError } = await client
+    .from("coupons")
+    .update({is_active: !data.is_active})
+    .eq("id", id);
+
+  if (updateError) return alert(updateError.message);
+
+  await logAdminActivity("UPDATE_COUPON", data.code, "Coupon status changed");
+  await loadCoupons();
 }
 
-startDashboard();
+async function deleteCoupon(id) {
+  if (!confirm("Delete this coupon?")) return;
+
+  const { error } = await client.from("coupons").delete().eq("id", id);
+  if (error) return alert(error.message);
+
+  await logAdminActivity("DELETE_COUPON", "", "Coupon deleted");
+  await loadCoupons();
+}
+
+// ======================================
+// REQUEST MANAGEMENT
+// ======================================
+
+async function loadRequestTable(table, elementId, countId, type) {
+  const element = $(elementId);
+  element.textContent = "Loading requests...";
+
+  const { data, error } = await client
+    .from(table)
+    .select("*")
+    .order("created_at", {ascending: false});
+
+  if (error) {
+    element.textContent = "Unable to load requests.";
+    console.error(error);
+    return;
+  }
+
+  const requests = data || [];
+  $(countId).textContent = requests.length;
+
+  if (!requests.length) {
+    element.innerHTML = '<div class="empty-state">No requests found.</div>';
+    return;
+  }
+
+  element.innerHTML = requests.map(item => {
+    const name = type === "custom"
+      ? item.customer_name
+      : item.app_name;
+
+    const description = type === "custom"
+      ? item.customization_details
+      : item.description;
+
+    const image = safeImageUrl(item.icon_url);
+    const paid = item.payment_status === "PAID";
+
+    return `
+      <article class="data-card">
+        <h3>${escapeHtml(name)}</h3>
+        ${image ? `<img class="admin-app-icon" src="${escapeHtml(image)}" alt="Request icon">` : ""}
+        <p>Category: ${escapeHtml(item.category)}</p>
+        <p>${escapeHtml(description)}</p>
+        ${type === "listing" ? `<p>Features: ${escapeHtml(item.features)}</p>` : ""}
+        <p>Amount: ₹${escapeHtml(item.final_amount)}</p>
+        <p>Payment: <span class="status-label">${escapeHtml(item.payment_status)}</span></p>
+        <p>Request: <span class="status-label">${escapeHtml(item.request_status)}</span></p>
+        <p>Submitted: ${escapeHtml(new Date(item.created_at).toLocaleString())}</p>
+        <div class="admin-actions">
+          ${paid ? `
+            <button class="approve-btn" data-request-action="APPROVED"
+              data-request-id="${escapeHtml(item.id)}">Approve</button>
+            <button class="reject-btn" data-request-action="REJECTED"
+              data-request-id="${escapeHtml(item.id)}">Reject</button>
+            <button data-request-action="IN_REVIEW"
+              data-request-id="${escapeHtml(item.id)}">In Review</button>
+            <button data-request-action="COMPLETED"
+              data-request-id="${escapeHtml(item.id)}">Completed</button>
+          ` : `<span class="status-label">Waiting for verified payment</span>`}
+        </div>
+      </article>
+    `;
+  }).join("");
+
+  element.querySelectorAll("[data-request-action]").forEach(button => {
+    button.addEventListener("click", () => updateRequestStatus(
+      table,
+      button.dataset.requestId,
+      button.dataset.requestAction,
+      type
+    ));
+  });
+}
+
+function loadCustomRequests() {
+  return loadRequestTable(
+    "customization_requests",
+    "customRequestList",
+    "customRequestCount",
+    "custom"
+  );
+}
+
+function loadListingRequests() {
+  return loadRequestTable(
+    "listing_requests",
+    "listingRequestList",
+    "listingRequestCount",
+    "listing"
+  );
+}
+
+async function updateRequestStatus(table, id, status, type) {
+  if (!confirm(`Change request status to ${status}?`)) return;
+
+  const { data: request, error: readError } = await client
+    .from(table)
+    .select("*")
+    .eq("id", id)
+    .single();
+
+  if (readError || !request) {
+    return alert("Unable to find request.");
+  }
+
+  if (request.payment_status !== "PAID") {
+    return alert("Only payment-verified requests can be processed.");
+  }
+
+  const { error } = await client
+    .from(table)
+    .update({request_status: status})
+    .eq("id", id);
+
+  if (error) return alert("Unable to update: " + error.message);
+
+  await logAdminActivity(
+    type === "custom" ? "CUSTOM_REQUEST_UPDATE" : "LISTING_REQUEST_UPDATE",
+    type === "custom" ? request.customer_name : request.app_name,
+    status
+  );
+
+  if (type === "custom") await loadCustomRequests();
+  else await loadListingRequests();
+}
+
+// ======================================
+// PAYMENT RECORDS
+// ======================================
+
+async function loadPayments() {
+  $("paymentList").textContent = "Loading payments...";
+
+  const { data, error } = await client
+    .from("payment_records")
+    .select("*")
+    .order("created_at", {ascending: false});
+
+  if (error) {
+    $("paymentList").textContent = "Unable to load payment records.";
+    console.error(error);
+    return;
+  }
+
+  if (!data?.length) {
+    $("paymentList").innerHTML =
+      '<div class="empty-state">No payment records found.</div>';
+    return;
+  }
+
+  $("paymentList").innerHTML = data.map(item => `
+    <article class="data-card">
+      <h3>${escapeHtml(item.item_type)}</h3>
+      <p>Customer: ${escapeHtml(item.customer_email || "Not available")}</p>
+      <p>Amount: ₹${escapeHtml(item.amount)}</p>
+      <p>Coupon: ${escapeHtml(item.coupon_code || "None")}</p>
+      <p>Status: <span class="status-label">${escapeHtml(item.payment_status)}</span></p>
+      <p>Payment Reference: ${escapeHtml(item.provider_payment_id || "Pending")}</p>
+      <p>Date: ${escapeHtml(new Date(item.created_at).toLocaleString())}</p>
+    </article>
+  `).join("");
+}
+
+// ======================================
+// BUYERS
+// ======================================
+
+async function loadBuyers() {
+  $("buyerList").textContent = "Loading buyers..
