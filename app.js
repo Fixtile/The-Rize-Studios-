@@ -43,14 +43,15 @@ async function loadPublicApps() {
   }
 
   grid.innerHTML = data.map(app => {
-    const action = app.download_url
+    const paid = app.pricing_type === "PAID";
+    const action = !paid && app.status === "AVAILABLE" && /^https:\/\//i.test(app.download_url || "")
       ? `<a class="app-link" href="${escapeHtml(app.download_url)}" target="_blank" rel="noopener noreferrer">Download ↗</a>`
       : `<span class="app-link">${escapeHtml(app.status || "COMING SOON")}</span>`;
 
     return `
       <article class="app-card">
         <div class="app-top">
-          <div class="app-icon">${escapeHtml(app.icon || "✦")}</div>
+          <div class="app-icon">${/^https:\/\//i.test(app.icon || "") ? `<img src="${escapeHtml(app.icon)}" alt="" width="55" height="55">` : escapeHtml(app.icon || "✦")}</div>
           <div>
             <h3>${escapeHtml(app.name || "Untitled app")}</h3>
             <span class="app-status">${escapeHtml(app.status || "AVAILABLE")}</span>
@@ -58,7 +59,7 @@ async function loadPublicApps() {
         </div>
         <p>${escapeHtml(app.description || "")}</p>
         <div class="app-bottom">
-          <span class="free-label">${escapeHtml(app.access_label || "FREE")} · ${escapeHtml(app.category || "APP")}</span>
+          <span class="free-label">${paid ? "₹" + escapeHtml(app.price) : "FREE"} · ${escapeHtml(app.category || "APP")}</span>
           ${action}
         </div>
       </article>
